@@ -15,3 +15,4 @@ public_html/uploads/**
 .claude/
 _design/
 ECatelogue/
+storage/

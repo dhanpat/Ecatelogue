@@ -10,7 +10,7 @@ DirectoryIndex index.php
   # Exempt localhost and *.test so local dev (Laragon) works on plain HTTP.
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP_HOST} !^localhost [NC]
-  RewriteCond %{HTTP_HOST} !\.test$ [NC]
+  RewriteCond %{HTTP_HOST} !\.(test|localhost)(:\d+)?$ [NC]
   RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [L,R=301]
 
   # Skip rewrites for real files / folders / uploads / assets / business / api

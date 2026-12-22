@@ -1,7 +1,7 @@
 <?php
 // ─── Ecatalogue — Dashboard layout (header + sidebar + outlet) ─
 // Usage:
-//   $active  = 'home'|'products'|'categories'|'settings'|'share';
+//   $active  = a key of DASH_NAV;
 //   $title   = 'Dashboard';
 //   $action  = optional right-side header HTML
 //   require dashboard_layout_start($active, $title, $action);
@@ -11,9 +11,22 @@
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/icons.php';
 
+// key => [label, icon, link]
+const DASH_NAV = [
+    'home'       => ['Home', 'home', '/business/'],
+    'orders'     => ['Orders', 'bag', '/business/orders.php'],
+    'products'   => ['Products', 'grid', '/business/products.php'],
+    'categories' => ['Categories', 'menu', '/business/categories.php'],
+    'offers'     => ['Offers', 'tag', '/business/offers.php'],
+    'share'      => ['Share', 'share', '/business/share.php'],
+    'settings'   => ['Settings', 'gear', '/business/settings.php'],
+];
+
 function dashboard_layout_start(string $active, string $title, string $action_html = ''): void {
     $v = require_login();
     $store_url = vendor_url($v);
+    $new_orders = (int)(vendor_order_counts((int)$v['id'])['new'] ?? 0);
+    $GLOBALS['dash_active'] = $active; $GLOBALS['dash_new_orders'] = $new_orders;
     $flash = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
     $welcome = !empty($_GET['welcome']);
@@ -52,14 +65,12 @@ function dashboard_layout_start(string $active, string $title, string $action_ht
       </div>
     </div>
     <nav class="dash-nav">
-      <a href="/business/"                class="<?= $active==='home' ? 'is-active' : '' ?>">        <?= ico('home', 18, $active==='home'?'#fff':'rgba(255,255,255,0.5)') ?> Dashboard</a>
-      <a href="/business/products.php"    class="<?= $active==='products' ? 'is-active' : '' ?>">    <?= ico('grid', 18, $active==='products'?'#fff':'rgba(255,255,255,0.5)') ?> Products</a>
-      <a href="/business/categories.php"  class="<?= $active==='categories' ? 'is-active' : '' ?>">  <?= ico('tag', 18, $active==='categories'?'#fff':'rgba(255,255,255,0.5)') ?> Categories</a>
-      <a href="/business/settings.php"    class="<?= $active==='settings' ? 'is-active' : '' ?>">    <?= ico('gear', 18, $active==='settings'?'#fff':'rgba(255,255,255,0.5)') ?> Settings</a>
+      <?php foreach (DASH_NAV as $key => [$label, $icon, $href]): $on = $active === $key; ?>
+        <a href="<?= $href ?>" class="<?= $on ? 'is-active' : '' ?>"><?= ico($icon, 18, $on ? '#fff' : 'rgba(255,255,255,0.5)') ?> <?= $label ?><?php if ($key === 'orders' && $new_orders): ?><b class="nav-n"><?= $new_orders ?></b><?php endif; ?></a>
+      <?php endforeach; ?>
     </nav>
     <div class="dash-foot">
-      <a href="<?= h($store_url) ?>" target="_blank" rel="noopener"><?= ico('eye', 15, 'rgba(255,255,255,.92)') ?> Preview Store</a>
-      <a href="/business/share.php" class="share"><?= ico('share', 15, 'var(--accent)') ?> Share Store</a>
+      <a href="<?= h($store_url) ?>" target="_blank" rel="noopener"><?= ico('eye', 15, 'rgba(255,255,255,.92)') ?> View store</a>
       <a href="/logout" style="background:transparent;border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);"><?= ico('logout', 15, 'rgba(255,255,255,.7)') ?> Log out</a>
     </div>
   </aside>
@@ -80,12 +91,11 @@ function dashboard_layout_end(): void {
     ?>
     </section>
     <nav class="mob-tabs">
-      <?php $uri = $_SERVER['REQUEST_URI']; ?>
-      <a href="/business/"                class="<?= str_contains($uri,'/business/') && !preg_match('~(products|settings|categories|share)~',$uri) ? 'is-active':'' ?>">
-        <?= ico('home', 22) ?> Home
-      </a>
-      <a href="/business/products.php"    class="<?= str_contains($uri,'products')   ? 'is-active':'' ?>"><?= ico('grid', 22) ?> Products</a>
-      <a href="/business/settings.php"    class="<?= str_contains($uri,'settings')   ? 'is-active':'' ?>"><?= ico('gear', 22) ?> Settings</a>
+      <?php $active = $GLOBALS['dash_active']; $n = $GLOBALS['dash_new_orders'];
+      foreach (['home', 'orders', 'products', 'share'] as $key): [$label, $icon, $href] = DASH_NAV[$key]; ?>
+        <a href="<?= $href ?>" class="<?= $active === $key ? 'is-active' : '' ?>"><?= ico($icon, 22) ?> <?= $label ?><?php if ($key === 'orders' && $n): ?><b class="nav-n"><?= $n ?></b><?php endif; ?></a>
+      <?php endforeach; ?>
+      <a href="#" onclick="toggleSide();return false;"><?= ico('menu', 22) ?> More</a>
     </nav>
   </main>
 </div>

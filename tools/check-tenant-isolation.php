@@ -12,7 +12,8 @@ declare(strict_types=1);
 
 // Tables that are *strictly* tenant-owned. Raw SQL on these belongs only
 // in the allow-listed files.
-$TENANT_TABLES = ['products', 'categories', 'product_images', 'product_variants'];
+$TENANT_TABLES = ['products', 'categories', 'product_images', 'product_variants',
+                  'orders', 'order_items', 'coupons', 'store_views'];
 
 // Files allowed to contain raw SQL on tenant tables.
 // Paths are relative to repo root, forward-slash, lower-cased for matching.

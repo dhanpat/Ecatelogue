@@ -92,3 +92,15 @@
 
   window.ecLightbox = { open, close };
 })();
+
+// Copy buttons: <button data-copy="text">
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); }
+  catch (_) {
+    const t = document.createElement('textarea'); t.value = b.dataset.copy; document.body.appendChild(t);
+    t.select(); document.execCommand('copy'); t.remove();
+  }
+  const old = b.innerHTML; b.textContent = 'Copied'; setTimeout(() => { b.innerHTML = old; }, 1500);
+});

@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = $_POST['email'] ?? '';
     $pass  = $_POST['password'] ?? '';
     if (login_vendor($email, $pass)) {
-        redirect($_GET['next'] ?? '/business/');
+        redirect(safe_next($_GET['next'] ?? '', '/business/'));
     }
     $err = 'Invalid email or password. Please try again.';
 }
@@ -50,7 +50,7 @@ if (current_vendor()) redirect('/business/');
   </aside>
   <main class="auth-main">
     <h1>Log in</h1>
-    <p>Enter your email and password to open your business dashboard.</p>
+    <p>Enter your email and password to open your dashboard.</p>
     <?php if ($err): ?><div class="alert alert-err"><?= h($err) ?></div><?php endif; ?>
     <form method="post" novalidate>
       <?= csrf_field() ?>

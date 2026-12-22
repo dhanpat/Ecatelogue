@@ -1,7 +1,10 @@
 <?php
 require __DIR__ . '/../includes/layout-dashboard.php';
-$v = require_login();
-$categories = vendor_categories((int)$v['id']);
+const MAX_PHOTOS = 10;
+
+$v   = require_login();
+$vid = (int)$v['id'];
+$categories = vendor_categories($vid);
 $pid = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
 // Load existing or blank
@@ -11,10 +14,14 @@ $product = [
     'placeholder_color' => '#C0B0D0', 'images' => [], 'variants' => [],
 ];
 if ($pid) {
-    $p = vendor_product_get((int)$v['id'], $pid);
+    $p = vendor_product_get($vid, $pid);
     if (!$p) redirect('/business/products.php');
     $product = array_merge($product, $p);
 }
+
+// Photos shown in the form: ref ("id:12" or "tmp:/uploads/tmp/x.jpg") => preview URL
+$photos = [];
+foreach ($product['images'] as $im) $photos['id:' . $im['id']] = thumb($im['path']);
 
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -24,76 +31,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $price = max(0, (float)($_POST['price'] ?? 0));
     $mrp   = max(0, (float)($_POST['mrp'] ?? 0));
     $cid   = (int)($_POST['category_id'] ?? 0) ?: null;
+    if ($cid && !vendor_owns_category($vid, $cid)) $cid = null;
     $instock = !empty($_POST['in_stock']) ? 1 : 0;
-    $sizes = trim($_POST['sizes'] ?? 'Free Size');
-    $types = trim($_POST['types'] ?? '');
+    $sizes = implode(', ', csv_options((string)($_POST['sizes'] ?? ''), 'Free Size'));
+    $types = implode(', ', csv_options((string)($_POST['types'] ?? '')));
     $color = preg_match('~^#[0-9A-Fa-f]{6}$~', $_POST['color'] ?? '') ? $_POST['color'] : '#C0B0D0';
     $variants_in = json_decode((string)($_POST['variants_json'] ?? '[]'), true);
     if (!is_array($variants_in)) $variants_in = [];
 
+    // Keep only references this seller really has, in the order they chose.
+    $known = $photos; $photos = [];
+    foreach (array_slice(array_unique((array)($_POST['photos'] ?? [])), 0, MAX_PHOTOS) as $ref) {
+        if (isset($known[$ref])) $photos[$ref] = $known[$ref];
+        elseif (str_starts_with((string)$ref, 'tmp:') && isset($_SESSION['tmp_photos'][substr($ref, 4)])) $photos[$ref] = thumb(substr($ref, 4));
+    }
+
     try {
-        if (strlen($name) < 2) throw new RuntimeException('Product name is required.');
+        // Check everything before writing anything.
+        if (mb_strlen($name) < 2) throw new RuntimeException('Product name is required.');
+        if (mb_strlen($name) > 200) throw new RuntimeException('Please keep the product name under 200 characters.');
         if ($price <= 0) throw new RuntimeException('Please enter a selling price.');
+        if ($price > 9999999 || $mrp > 9999999) throw new RuntimeException('That price looks too high. Please check it.');
+        if (mb_strlen($sizes) > 200 || mb_strlen($types) > 200) throw new RuntimeException('That is too many sizes or types. Please shorten the list.');
         if ($mrp < $price) $mrp = $price;
 
+        // Browsers without JavaScript post the files directly.
+        $direct = [];
+        foreach ((array)($_FILES['images']['name'] ?? []) as $i => $n) {
+            if ($n === '' || count($photos) + count($direct) >= MAX_PHOTOS) continue;
+            $direct[] = store_image(array_map(fn($col) => $col[$i], $_FILES['images']), 'products');
+        }
+
         $fields = [
-            'category_id'       => $cid,
-            'name'              => $name,
-            'description'       => $desc,
-            'price'             => $price,
-            'mrp'               => $mrp,
-            'sizes_csv'         => $sizes,
-            'types_csv'         => $types,
-            'in_stock'          => $instock,
-            'placeholder_color' => $color,
+            'category_id' => $cid, 'name' => $name, 'description' => $desc, 'price' => $price, 'mrp' => $mrp,
+            'sizes_csv' => $sizes, 'types_csv' => $types, 'in_stock' => $instock, 'placeholder_color' => $color,
         ];
-        if ($pid) {
-            vendor_product_update((int)$v['id'], $pid, $fields);
-        } else {
-            $pid = vendor_product_create((int)$v['id'], $fields);
-        }
-
-        // Replace the variant pricing set (empty array = revert to base price).
-        vendor_product_variants_replace((int)$v['id'], $pid, $variants_in);
-
-        // Handle image uploads (append)
-        if (!empty($_FILES['images']['name'][0])) {
-            $order = vendor_product_image_max_order((int)$v['id'], $pid);
-            foreach ($_FILES['images']['name'] as $i => $n) {
-                if ($_FILES['images']['error'][$i] !== UPLOAD_ERR_OK) continue;
-                $file = [
-                    'name'     => $_FILES['images']['name'][$i],
-                    'type'     => $_FILES['images']['type'][$i],
-                    'tmp_name' => $_FILES['images']['tmp_name'][$i],
-                    'error'    => $_FILES['images']['error'][$i],
-                    'size'     => $_FILES['images']['size'][$i],
-                ];
-                $url = save_upload($file, 'products');
-                if ($url) {
-                    $order++;
-                    vendor_product_image_add((int)$v['id'], $pid, $url, $order);
-                }
+        $id = $pid;
+        db()->beginTransaction();
+        try {
+            if ($id) vendor_product_update($vid, $id, $fields);
+            else     $id = vendor_product_create($vid, $fields);
+            // Replace the variant pricing set (empty array = revert to base price).
+            vendor_product_variants_replace($vid, $id, $variants_in);
+            $order = 0; $keep = [];
+            foreach (array_keys($photos) as $ref) {
+                if (str_starts_with($ref, 'id:')) { $keep[(int)substr($ref, 3)] = $order++; continue; }
+                $url = claim_tmp_photo(substr($ref, 4));
+                if ($url) vendor_product_image_add($vid, $id, $url, $order++);
             }
+            foreach ($direct as $url) vendor_product_image_add($vid, $id, $url, $order++);
+            foreach ($keep as $imgId => $pos) vendor_product_image_position($vid, $id, $imgId, $pos);
+            $gone = array_diff(array_column($product['images'], 'id'), array_keys($keep));
+            // With JavaScript off there is no photo list to compare against.
+            $removed = !empty($_POST['photos_js']) && $gone ? vendor_product_images_delete($vid, $id, $gone) : [];
+            db()->commit();
+        } catch (Throwable $e) {
+            db()->rollBack();
+            throw $e;
         }
+        foreach ($removed as $url) delete_upload($url);
 
-        // Delete selected images
-        if (!empty($_POST['delete_images']) && is_array($_POST['delete_images'])) {
-            $deleted = vendor_product_images_delete((int)$v['id'], $pid, $_POST['delete_images']);
-            foreach ($deleted as $url) {
-                $abs = __DIR__ . '/..' . $url;
-                if (is_file($abs)) @unlink($abs);
-            }
-        }
-
-        $_SESSION['flash'] = $product['id'] ? 'Changes saved.' : 'Product added.';
-        redirect('/business/products.php');
+        $_SESSION['flash'] = $pid ? 'Changes saved.' : 'Product added.';
+        redirect(!empty($_POST['add_another']) ? '/business/product-edit.php' : '/business/products.php');
     } catch (Throwable $e) {
-        $err = $e->getMessage();
+        if (!$e instanceof RuntimeException || $e instanceof PDOException) {
+            error_log('product save: ' . $e->getMessage());
+            $err = 'We could not save this product. Please try again.';
+        } else $err = $e->getMessage();
         // keep the form values
         $product = array_merge($product, [
-            'name'=>$name,'description'=>$desc,'price'=>$price,'mrp'=>$mrp,
+            'name'=>$name,'description'=>$desc,'price'=>$price ?: '','mrp'=>$mrp ?: '',
             'sizes_csv'=>$sizes,'types_csv'=>$types,'in_stock'=>$instock,
-            'category_id'=>$cid,'placeholder_color'=>$color,
+            'category_id'=>$cid,'placeholder_color'=>$color,'variants'=>$variants_in,
         ]);
     }
 }
@@ -109,45 +118,33 @@ dashboard_layout_start('products', $title, $action);
 <form method="post" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:16px;max-width:1100px;">
   <?= csrf_field() ?>
   <div style="display:grid;grid-template-columns:280px 1fr;gap:28px;" class="form-grid">
-    <!-- LEFT: images + placeholder -->
-    <div class="card" style="overflow:hidden;">
-      <div style="height:180px;<?= stripe_bg($product['placeholder_color']) ?>display:flex;align-items:center;justify-content:center;">
-        <?php if (!empty($product['images'][0]['path'])): ?>
-          <img src="<?= h($product['images'][0]['path']) ?>" style="width:100%;height:100%;object-fit:cover;">
-        <?php else: ?>
-          <span style="font-family:monospace;font-size:10px;color:rgba(0,0,0,.25);">product photo</span>
-        <?php endif; ?>
+    <!-- LEFT: photos -->
+    <div class="card card-pad" id="photoBox" data-max="<?= MAX_PHOTOS ?>">
+      <div class="label">Product photos</div>
+      <div class="ph-grid" id="photoGrid">
+        <?php foreach ($photos as $ref => $src): ?>
+          <div class="ph" draggable="true" data-state="ok">
+            <img src="<?= h($src) ?>" alt=""><span class="ph-cover">Cover</span>
+            <button type="button" class="ph-x" aria-label="Remove photo">×</button>
+            <button type="button" class="ph-first">Make cover</button>
+            <input type="hidden" name="photos[]" value="<?= h($ref) ?>">
+          </div>
+        <?php endforeach; ?>
       </div>
-      <div style="padding:14px;">
-        <div class="label" style="margin-bottom:10px;">Placeholder colour</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <input type="hidden" name="photos_js" id="photosJs" value="">
+      <label class="ph-add" for="photoInput"><?= ico('plus', 18, 'var(--accent)') ?> Add photos</label>
+      <input type="file" id="photoInput" name="images[]" accept="image/*" multiple class="ph-input">
+      <div class="ph-note" id="photoNote" role="status" aria-live="polite"></div>
+      <div class="text-muted" style="font-size:12px;line-height:1.5;">Up to <?= MAX_PHOTOS ?> photos. Pick them all at once; large phone photos are made smaller before upload. Drag to change the order.</div>
+
+      <details class="ph-swatch" <?= $photos ? '' : 'open' ?>>
+        <summary>Colour shown when there is no photo</summary>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
           <?php foreach (['#C0B0D0','#D0B8C8','#D8C8A8','#C0B0D8','#B8B8C0','#D0B0B0','#B0C8D0','#C8D0B0'] as $c): ?>
-            <label style="cursor:pointer;">
-              <input type="radio" name="color" value="<?= $c ?>" <?= $product['placeholder_color']===$c ? 'checked':'' ?> style="display:none;" onchange="this.closest('label').parentElement.querySelectorAll('span').forEach(s=>s.style.outline='');this.closest('label').querySelector('span').style.outline='3px solid var(--accent)';">
-              <span style="display:block;width:26px;height:26px;border-radius:7px;background:<?= $c ?>;outline:<?= $product['placeholder_color']===$c ? '3px solid var(--accent)' : 'none' ?>;outline-offset:1px;"></span>
-            </label>
+            <label class="swatch" title="<?= $c ?>"><input type="radio" name="color" value="<?= $c ?>" <?= $product['placeholder_color']===$c ? 'checked':'' ?>><span style="background:<?= $c ?>"></span></label>
           <?php endforeach; ?>
         </div>
-
-        <div class="label" style="margin-top:18px;margin-bottom:6px;">Product photos</div>
-        <input type="file" name="images[]" accept="image/*" multiple class="input" style="padding:8px;">
-        <div class="text-muted" style="font-size:12px;margin-top:6px;">JPEG, PNG, WEBP. Up to <?= (int)cfg('max_upload_mb') ?>MB each.</div>
-
-        <?php if (!empty($product['images'])): ?>
-          <div class="label" style="margin-top:16px;">Existing photos</div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;">
-            <?php foreach ($product['images'] as $im): ?>
-              <label style="position:relative;border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid var(--border);aspect-ratio:1;">
-                <img src="<?= h($im['path']) ?>" style="width:100%;height:100%;object-fit:cover;">
-                <span style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.5);color:#fff;padding:2px 5px;border-radius:6px;font-size:10px;">
-                  <input type="checkbox" name="delete_images[]" value="<?= (int)$im['id'] ?>" style="margin:0;"> del
-                </span>
-              </label>
-            <?php endforeach; ?>
-          </div>
-          <div class="text-muted" style="font-size:11px;margin-top:6px;">Tick images to delete on save.</div>
-        <?php endif; ?>
-      </div>
+      </details>
     </div>
 
     <!-- RIGHT: fields -->
@@ -204,24 +201,27 @@ dashboard_layout_start('products', $title, $action);
 
       <div class="field">
         <label>Description</label>
-        <textarea name="description" rows="4" placeholder="Fabric, size, colour, usage…"><?= h($product['description']) ?></textarea>
+        <textarea name="description" rows="4" placeholder="Fabric and size, what is included, how to wash it. Answer what customers usually ask."><?= h($product['description']) ?></textarea>
       </div>
 
       <div class="card card-pad" style="display:flex;align-items:center;justify-content:space-between;">
         <div>
           <div style="font-size:15px;font-weight:600;">In Stock</div>
-          <div class="text-muted" style="font-size:13px;">Visible and orderable on your storefront.</div>
+          <div class="text-muted" style="font-size:13px;">Turn off to show “Sold out” and stop orders.</div>
         </div>
         <label style="position:relative;display:inline-block;width:44px;height:26px;">
-          <input type="checkbox" name="in_stock" value="1" <?= $product['in_stock']?'checked':'' ?> style="opacity:0;width:0;height:0;peer" onchange="this.nextElementSibling.style.background=this.checked?'var(--accent)':'var(--border)';this.nextElementSibling.firstElementChild.style.left=this.checked?'21px':'3px';">
+          <input type="checkbox" name="in_stock" value="1" <?= $product['in_stock']?'checked':'' ?> style="opacity:0;width:0;height:0;" onchange="this.nextElementSibling.style.background=this.checked?'var(--accent)':'var(--border)';this.nextElementSibling.firstElementChild.style.left=this.checked?'21px':'3px';">
           <span style="position:absolute;inset:0;border-radius:13px;background:<?= $product['in_stock']?'var(--accent)':'var(--border)' ?>;transition:background .15s;">
             <span style="position:absolute;top:3px;left:<?= $product['in_stock']?'21px':'3px' ?>;width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:left .15s;"></span>
           </span>
         </label>
       </div>
 
+      <?php if (!$isEdit): ?>
+        <label class="check"><input type="checkbox" name="add_another" value="1" <?= !empty($_POST['add_another']) ? 'checked' : '' ?>> Open a blank form after saving, I have more to add</label>
+      <?php endif; ?>
       <div style="display:flex;gap:10px;margin-top:8px;">
-        <button type="submit" class="btn btn-primary"><?= $isEdit?'Save Changes':'Add to Catalogue' ?></button>
+        <button type="submit" class="btn btn-primary"><?= $isEdit?'Save changes':'Add to catalogue' ?></button>
         <a href="/business/products.php" class="btn btn-ghost btn-auto">Cancel</a>
       </div>
     </div>
@@ -250,6 +250,7 @@ dashboard_layout_start('products', $title, $action);
   const $apply  = document.getElementById('variantsApplyBase');
   const $price  = document.querySelector('input[name=price]');
 
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const parseCsv = s => (s || '').split(',').map(x => x.trim()).filter(Boolean);
 
   // Current variant data, keyed by `${size}\x1F${type}`.
@@ -259,7 +260,7 @@ dashboard_layout_start('products', $title, $action);
     const seed = JSON.parse($json.value || '[]');
     seed.forEach(v => {
       const k = (v.size || '') + '\x1F' + (v.type || '');
-      data[k] = { price: Number(v.price), mrp: v.mrp, in_stock: !!v.in_stock };
+      data[k] = { price: Number(v.price), mrp: v.mrp, in_stock: !!Number(v.in_stock) };
     });
   } catch(e) { data = {}; }
 
@@ -275,10 +276,10 @@ dashboard_layout_start('products', $title, $action);
     if (!show) { sync(); return; }
 
     let html = '<table><thead><tr><th></th>';
-    typeDim.forEach(t => html += '<th>' + (t || '—') + '</th>');
+    typeDim.forEach(t => html += '<th>' + (esc(t) || '—') + '</th>');
     html += '</tr></thead><tbody>';
     sizeDim.forEach(s => {
-      html += '<tr><td class="hd">' + (s || '—') + '</td>';
+      html += '<tr><td class="hd">' + (esc(s) || '—') + '</td>';
       typeDim.forEach(t => {
         const k  = s + '\x1F' + t;
         const d  = data[k] || {};
@@ -341,4 +342,6 @@ dashboard_layout_start('products', $title, $action);
 })();
 </script>
 
+<script>document.getElementById('photosJs').value = '1';</script>
+<script src="<?= asset('/assets/js/photos.js') ?>"></script>
 <?php dashboard_layout_end(); ?>

@@ -3,20 +3,20 @@ require __DIR__ . '/includes/auth.php';
 require __DIR__ . '/includes/icons.php';
 
 $err = '';
-$old = ['name'=>'','email'=>'','phone'=>'','tagline'=>'','address'=>''];
+$old = ['name'=>mb_substr(trim((string)($_GET['name'] ?? '')), 0, 80),'email'=>'','phone'=>'','tagline'=>'','kind'=>''];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $old = array_merge($old, array_map('trim', $_POST));
+    $old = array_merge($old, array_map(fn($x) => trim((string)$x), array_intersect_key($_POST, $old)));
     $pw  = $_POST['password'] ?? '';
     try {
         if (strlen($pw) < 6) throw new RuntimeException('Password must be at least 6 characters.');
         if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Please enter a valid email.');
-        if (strlen(preg_replace('~\D~', '', $old['phone'])) < 10) throw new RuntimeException('Please enter a 10-digit WhatsApp number.');
+        if (strlen(preg_replace('~\D~', '', $old['phone'])) !== 10) throw new RuntimeException('Please enter your 10-digit WhatsApp number, without 0 or +91.');
         if (strlen($old['name']) < 2) throw new RuntimeException('Please enter your store name.');
-        create_vendor($old['name'], $old['email'], $old['phone'], $pw, $old['tagline'], $old['address']);
+        create_vendor($old['name'], $old['email'], $old['phone'], $pw, $old['tagline'], '', $old['kind']);
         redirect('/business/?welcome=1');
     } catch (Throwable $e) {
-        $err = $e->getMessage();
+        $err = $e instanceof PDOException ? 'We could not create the store just now. Please try again.' : $e->getMessage();
     }
 }
 if (current_vendor()) redirect('/business/');
@@ -46,11 +46,11 @@ if (current_vendor()) redirect('/business/');
     </a>
     <div>
       <h2>Create your shop catalogue in minutes.</h2>
-      <p>Your own subdomain, your products, your brand. Share one link on WhatsApp and let customers order from you directly.</p>
+      <p>Your products, your prices, your customers. Share one link and take orders directly.</p>
       <ul>
         <li><?= ico('check', 18, '#fff') ?> Free to start, no card required</li>
         <li><?= ico('check', 18, '#fff') ?> You get <strong>yourshop.<?= h(cfg('apex_domain')) ?></strong></li>
-        <li><?= ico('check', 18, '#fff') ?> Orders delivered to your WhatsApp</li>
+        <li><?= ico('check', 18, '#fff') ?> Orders reach your dashboard and your WhatsApp</li>
       </ul>
     </div>
     <div style="color:rgba(255,255,255,.5);font-size:12px;">© <?= date('Y') ?> ecatalogue</div>
@@ -64,6 +64,10 @@ if (current_vendor()) redirect('/business/');
       <div class="field">
         <label>Store name</label>
         <input type="text" name="name" required placeholder="e.g. Priya Fashion" value="<?= h($old['name']) ?>">
+      </div>
+      <div class="field">
+        <label>What do you sell?</label>
+        <select name="kind"><?php foreach (SHOP_KINDS as $k => [$l]): ?><option value="<?= $k ?>" <?= $old['kind'] === $k ? 'selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select>
       </div>
       <div class="field">
         <label>Tagline (optional)</label>

@@ -42,7 +42,17 @@ function logout_vendor(): void {
     session_destroy();
 }
 
-function create_vendor(string $name, string $email, string $phone, string $password, string $tagline = '', string $address = ''): array {
+// What the shop sells => starter categories (all editable later).
+const SHOP_KINDS = [
+    'clothing'  => ['Clothing and boutique', ['Kurtis', 'Sarees', 'Dress Material', 'Dupattas']],
+    'jewellery' => ['Jewellery and accessories', ['Earrings', 'Necklaces', 'Bangles', 'Hair Accessories']],
+    'home'      => ['Home and furnishing', ['Bedsheets', 'Cushion Covers', 'Table Linen', 'Decor']],
+    'food'      => ['Food, bakery and pickles', ['Pickles', 'Snacks', 'Sweets', 'Gift Boxes']],
+    'handmade'  => ['Handmade and gifts', ['Gifts', 'Decor', 'Stationery']],
+    'other'     => ['Something else', ['New Arrivals']],
+];
+
+function create_vendor(string $name, string $email, string $phone, string $password, string $tagline = '', string $address = '', string $kind = 'other'): array {
     $email = trim(strtolower($email));
     $check = db()->prepare('SELECT 1 FROM vendors WHERE email = ?');
     $check->execute([$email]);
@@ -54,8 +64,7 @@ function create_vendor(string $name, string $email, string $phone, string $passw
     $st->execute([$slug, trim($name), trim($tagline), $email, preg_replace('~\D~', '', $phone), password_hash($password, PASSWORD_DEFAULT), trim($address)]);
     $id = (int)db()->lastInsertId();
 
-    // Default starter categories
-    foreach (['Clothing', 'Hair Accessories', 'Jewellery'] as $c) {
+    foreach ((SHOP_KINDS[$kind] ?? SHOP_KINDS['other'])[1] as $c) {
         vendor_category_create($id, $c);
     }
 
