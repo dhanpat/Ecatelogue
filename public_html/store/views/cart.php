@@ -41,8 +41,8 @@ if (!$lines): ?>
     <dl class="sum">
       <dt>Items</dt><dd><?= fmt_inr($sum['subtotal']) ?></dd>
       <?php if ($sum['discount'] > 0): ?><dt>Discount</dt><dd>-<?= fmt_inr($sum['discount']) ?></dd><?php endif; ?>
-      <dt>Delivery</dt><dd><?= $sum['delivery_fee'] > 0 ? fmt_inr($sum['delivery_fee']) : 'Free' ?></dd>
-      <dt class="t">To pay</dt><dd class="t"><?= fmt_inr($sum['total']) ?></dd>
+      <dt>Delivery</dt><dd><?= fee_text($sum['delivery_fee']) ?></dd>
+      <dt class="t"><?= $sum['delivery_fee'] === null ? 'Total before delivery' : 'To pay' ?></dt><dd class="t"><?= fmt_inr($sum['total']) ?></dd>
     </dl>
     <?php if ($sum['to_free'] > 0): ?><p class="nudge">Add <?= fmt_inr($sum['to_free']) ?> more and delivery is free. <a href="/">Keep looking</a></p><?php endif; ?>
   </section>

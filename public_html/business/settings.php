@@ -15,9 +15,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $text    = fn(string $k, int $max) => mb_substr(trim((string)($_POST[$k] ?? '')), 0, $max);
         $money   = fn(string $k) => min(999999, max(0, (float)($_POST[$k] ?? 0)));
         $upi     = $text('upi_id', 100);
+        // Blank means "not set"; free delivery has to be typed as 0.
+        $fee  = trim((string)($_POST['delivery_fee'] ?? '')) === '' ? null : $money('delivery_fee');
+        $free = trim((string)($_POST['free_delivery_above'] ?? '')) === '' ? null : $money('free_delivery_above');
         if (strlen($name) < 2) throw new RuntimeException('Store name is required.');
         if (!$phone) throw new RuntimeException('Please check your WhatsApp number. It should have 10 digits.');
         if ($upi !== '' && !valid_upi_id($upi)) throw new RuntimeException('That UPI ID does not look right. It should be like name@okhdfcbank. You will find it in your UPI app under your profile.');
+        if ($fee === null && ($upi !== '' || !empty($_POST['cod_enabled']) || $free !== null)) throw new RuntimeException('Please enter your delivery charge, so customers see the full amount to pay. Type 0 if delivery is free.');
 
         // Password change (optional)
         if (!empty($_POST['new_password'])) {
@@ -45,8 +49,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'upi_id'       => $upi,
             'upi_name'     => $text('upi_name', 100),
             'cod_enabled'  => empty($_POST['cod_enabled']) ? 0 : 1,
-            'delivery_fee' => $money('delivery_fee'),
-            'free_delivery_above' => trim((string)($_POST['free_delivery_above'] ?? '')) === '' ? null : $money('free_delivery_above'),
+            'delivery_fee' => $fee,
+            'free_delivery_above' => $free,
             'min_order'    => $money('min_order'),
             'dispatch_note'=> $text('dispatch_note', 160),
             'returns_note' => $text('returns_note', 300),
@@ -96,8 +100,9 @@ dashboard_layout_start('settings', 'Store Settings');
 
   <div class="section-title" id="delivery">Delivery</div>
   <div class="card card-pad-lg stack" style="margin-bottom:24px;">
+    <p class="text-muted" style="font-size:14px;line-height:1.6;">Type 0 if you deliver free. If you leave the charge empty, customers see “The shop will confirm” and you agree it with them on WhatsApp.</p>
     <div class="triple">
-      <div class="field"><label>Delivery charge (₹)</label><input type="number" min="0" step="1" name="delivery_fee" value="<?= (float)$v['delivery_fee'] ?: '' ?>" placeholder="0 = free"></div>
+      <div class="field"><label>Delivery charge (₹)</label><input type="number" min="0" step="1" name="delivery_fee" value="<?= $v['delivery_fee'] !== null && $v['delivery_fee'] !== '' ? (float)$v['delivery_fee'] : '' ?>" placeholder="Not set"></div>
       <div class="field"><label>Free delivery above (₹)</label><input type="number" min="0" step="1" name="free_delivery_above" value="<?= $v['free_delivery_above'] !== null && $v['free_delivery_above'] !== '' ? (float)$v['free_delivery_above'] : '' ?>" placeholder="Never free"></div>
       <div class="field"><label>Smallest order (₹)</label><input type="number" min="0" step="1" name="min_order" value="<?= (float)$v['min_order'] ?: '' ?>" placeholder="Any amount"></div>
     </div>

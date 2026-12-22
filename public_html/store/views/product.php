@@ -47,7 +47,7 @@ $ld = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $p['n
 
     <?php if ($p['description']): ?><div class="desc"><?= nl2br(h($p['description'])) ?></div><?php endif; ?>
     <dl class="facts">
-      <dt>Delivery</dt><dd><?= $fee ?? ($vendor['delivery_fee'] > 0 ? fmt_inr($vendor['delivery_fee']) . ($vendor['free_delivery_above'] !== null ? ', free above ' . fmt_inr($vendor['free_delivery_above']) : '') : 'Free') ?>. <?= h($vendor['dispatch_note'] ?? '') ?></dd>
+      <dt>Delivery</dt><dd><?= delivery_text($vendor) ?>. <?= h($vendor['dispatch_note'] ?? '') ?></dd>
       <dt>Payment</dt><dd><?= h(implode(' or ', array_column(pay_ways($vendor), 0))) ?></dd>
       <?php if ($vendor['returns_note']): ?><dt>Returns</dt><dd><?= h($vendor['returns_note']) ?></dd><?php endif; ?>
     </dl>

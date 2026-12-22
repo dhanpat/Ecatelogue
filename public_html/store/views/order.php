@@ -2,7 +2,8 @@
 $o = $order; $new = isset($_GET['new']); $steps = ['new' => 'Placed', 'confirmed' => 'Confirmed', 'packed' => 'Packed', 'shipped' => 'Shipped', 'delivered' => 'Delivered'];
 $at  = array_search($o['status'], array_keys($steps), true);
 $wa  = wa_link($vendor['phone'], customer_order_text($vendor, $o));
-$pay = $vendor['upi_id'] && $o['pay_method'] !== 'cod' && $o['pay_status'] !== 'paid' && $o['status'] !== 'cancelled';
+$tbc = $o['delivery_fee'] === null; // delivery not agreed yet, so there is no exact amount to pay
+$pay = $vendor['upi_id'] && !$tbc && $o['pay_method'] !== 'cod' && $o['pay_status'] !== 'paid' && $o['status'] !== 'cancelled';
 $upi = $is_sample ? 'Sample store. No payment is needed.' : ($pay ? upi_link($vendor, (float)$o['total'], "Order {$o['number']}") : '');
 ?>
 <div class="orderpage">
@@ -54,7 +55,7 @@ $upi = $is_sample ? 'Sample store. No payment is needed.' : ($pay ? upi_link($ve
     </tbody></table>
     <dl class="sum">
       <?php if ($o['discount'] > 0): ?><dt>Discount (<?= h($o['coupon_code']) ?>)</dt><dd>-<?= fmt_inr($o['discount']) ?></dd><?php endif; ?>
-      <dt>Delivery</dt><dd><?= $o['delivery_fee'] > 0 ? fmt_inr($o['delivery_fee']) : 'Free' ?></dd><dt class="t">Total</dt><dd class="t"><?= fmt_inr($o['total']) ?></dd></dl>
+      <dt>Delivery</dt><dd><?= fee_text($o['delivery_fee']) ?></dd><dt class="t"><?= $tbc ? 'Total before delivery' : 'Total' ?></dt><dd class="t"><?= fmt_inr($o['total']) ?></dd></dl>
     <h2>Delivery address</h2>
     <p><?= h($o['cust_name']) ?><br><?= nl2br(h($o['cust_address'])) ?><br><?= h($o['cust_city']) ?> - <?= h($o['cust_pin']) ?><br><?= h($o['cust_phone']) ?></p>
   </section>

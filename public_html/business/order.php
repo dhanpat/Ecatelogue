@@ -40,7 +40,7 @@ if (isset($_GET['slip'])): ?>
 <table><thead><tr><th>S.No.</th><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>
 <?php foreach ($o['items'] as $n => $i): ?><tr><td><?= $n + 1 ?></td><td><?= h($i['name']) ?><?= option_label($i['size'], $i['type']) ? '<br>' . h(option_label($i['size'], $i['type'])) : '' ?></td><td><?= (int)$i['qty'] ?></td><td><?= fmt_inr($i['price'] * $i['qty']) ?></td></tr><?php endforeach; ?>
 <?php if ($o['discount'] > 0): ?><tr><td></td><td>Discount (<?= h($o['coupon_code']) ?>)</td><td></td><td>-<?= fmt_inr($o['discount']) ?></td></tr><?php endif; ?>
-<tr><td></td><td>Delivery</td><td></td><td><?= $o['delivery_fee'] > 0 ? fmt_inr($o['delivery_fee']) : 'Free' ?></td></tr>
+<tr><td></td><td>Delivery</td><td></td><td><?= $o['delivery_fee'] === null ? 'To be agreed' : fee_text($o['delivery_fee']) ?></td></tr>
 <tr><td></td><td><strong>Total</strong></td><td></td><td><strong><?= fmt_inr($o['total']) ?></strong></td></tr></tbody></table>
 <p><?= $o['pay_status'] === 'paid' ? 'Payment received.' : ($o['pay_method'] === 'cod' ? 'Cash on delivery: collect ' . fmt_inr($o['total']) . '.' : 'Payment pending.') ?></p>
 <?php if ($o['cust_note']): ?><p>Customer note: <?= h($o['cust_note']) ?></p><?php endif; ?>
@@ -75,8 +75,8 @@ dashboard_layout_start('orders', 'Order #' . $o['number'], $action);
       <dl class="od-sum">
         <dt>Items</dt><dd><?= fmt_inr($o['subtotal']) ?></dd>
         <?php if ($o['discount'] > 0): ?><dt>Discount (<?= h($o['coupon_code']) ?>)</dt><dd>-<?= fmt_inr($o['discount']) ?></dd><?php endif; ?>
-        <dt>Delivery</dt><dd><?= $o['delivery_fee'] > 0 ? fmt_inr($o['delivery_fee']) : 'Free' ?></dd>
-        <dt class="t">Total</dt><dd class="t"><?= fmt_inr($o['total']) ?></dd>
+        <dt>Delivery</dt><dd><?= $o['delivery_fee'] === null ? 'To be agreed' : fee_text($o['delivery_fee']) ?></dd>
+        <dt class="t"><?= $o['delivery_fee'] === null ? 'Total before delivery' : 'Total' ?></dt><dd class="t"><?= fmt_inr($o['total']) ?></dd>
       </dl>
     </div>
 
@@ -87,13 +87,14 @@ dashboard_layout_start('orders', 'Order #' . $o['number'], $action);
           The customer says they have paid<?= $o['pay_ref'] ? ' (reference <strong>' . h($o['pay_ref']) . '</strong>)' : '' ?>. Check that <?= fmt_inr($o['total']) ?> reached your bank or UPI app before you mark it paid.
         <?php elseif ($o['pay_status'] === 'paid'): ?>You marked this order as paid.<?= $o['pay_ref'] ? ' Reference ' . h($o['pay_ref']) . '.' : '' ?>
         <?php elseif ($o['pay_method'] === 'cod'): ?>Cash on delivery. Collect <?= fmt_inr($o['total']) ?>.
+        <?php elseif ($o['delivery_fee'] === null): ?>Not paid yet. You had no delivery charge set when this order came in, so agree delivery and payment with the customer. <a href="/business/settings.php#delivery">Set your terms</a> for the next orders.
         <?php elseif ($v['upi_id']): ?>Not paid yet. The customer's order page shows your UPI code with the exact amount.
         <?php else: ?>Not paid yet. <a href="/business/settings.php#payments">Add your UPI ID</a> and customers will see a code with the exact amount.<?php endif; ?>
       </p>
       <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="pay">
         <?php if ($o['pay_status'] !== 'paid'): ?>
           <button class="btn btn-secondary btn-sm btn-auto" name="pay_status" value="paid">Mark as paid</button>
-          <?php if ($o['pay_method'] !== 'cod' && $o['pay_status'] === 'unpaid' && $v['upi_id'] && !in_array($o['status'], ['cancelled'], true)): ?>
+          <?php if ($o['pay_method'] !== 'cod' && $o['pay_status'] === 'unpaid' && $v['upi_id'] && $o['delivery_fee'] !== null && !in_array($o['status'], ['cancelled'], true)): ?>
             <a class="btn btn-ghost btn-sm btn-auto" target="_blank" rel="noopener" href="<?= h(wa_link($o['cust_phone'], seller_reply_text($v, $o, 'payment'))) ?>">Remind on WhatsApp</a>
           <?php endif; ?>
         <?php else: ?><button class="btn btn-ghost btn-sm btn-auto" name="pay_status" value="unpaid">Undo</button><?php endif; ?>

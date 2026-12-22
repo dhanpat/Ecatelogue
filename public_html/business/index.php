@@ -17,7 +17,7 @@ $steps = [
     ['Add at least 5 products', count($products) >= 5, '/business/product-edit.php'],
     ['Give every product a photo', $products && !$no_photo, '/business/products.php'],
     ['Add your UPI ID so customers can pay you', (bool)$v['upi_id'], '/business/settings.php#payments'],
-    ['Set your delivery charge and dispatch time', $v['delivery_fee'] > 0 || $v['dispatch_note'], '/business/settings.php#delivery'],
+    ['Set your delivery charge, even if it is free', $v['delivery_fee'] !== null, '/business/settings.php#delivery'],
     ['Write two lines about your shop', (bool)$v['about'], '/business/settings.php'],
 ];
 $left = array_filter($steps, fn($s) => !$s[1]);

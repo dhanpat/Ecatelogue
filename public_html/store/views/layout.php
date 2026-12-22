@@ -54,9 +54,7 @@ $abs = fn(?string $p) => $p ? vendor_url($vendor) . thumb($p) : null;
       <?php if ($vendor['about']): ?><p><?= nl2br(h($vendor['about'])) ?></p><?php endif; ?>
     </div>
     <dl>
-      <?php $fee = $vendor['delivery_fee'] > 0 ? fmt_inr($vendor['delivery_fee']) . ' per order' : 'Free';
-      if ($vendor['delivery_fee'] > 0 && $vendor['free_delivery_above'] !== null) $fee .= ', free above ' . fmt_inr($vendor['free_delivery_above']); ?>
-      <dt>Delivery</dt><dd><?= $fee ?>. <?= h($vendor['dispatch_note'] ?? '') ?></dd>
+      <dt>Delivery</dt><dd><?= delivery_text($vendor) ?>. <?= h($vendor['dispatch_note'] ?? '') ?></dd>
       <?php if ($vendor['returns_note']): ?><dt>Returns</dt><dd><?= nl2br(h($vendor['returns_note'])) ?></dd><?php endif; ?>
       <?php if ($vendor['address']): ?><dt>Shop</dt><dd><?= nl2br(h($vendor['address'])) ?></dd><?php endif; ?>
       <dt>Talk to us</dt><dd><a href="<?= h(wa_link($vendor['phone'], "Hello {$vendor['name']}, I have a question.")) ?>" target="_blank" rel="noopener">WhatsApp</a><?php if ($vendor['instagram']): ?>, <a href="https://instagram.com/<?= h($vendor['instagram']) ?>" target="_blank" rel="noopener">Instagram</a><?php endif; ?></dd>

@@ -11,7 +11,7 @@ $lead  = $plain && $sort === 'new' ? (array_values(array_filter($products, fn($p
     <ul>
       <?php if ($vendor['city']): ?><li>From <?= h($vendor['city']) ?></li><?php endif; ?>
       <?php if ($vendor['dispatch_note']): ?><li><?= h($vendor['dispatch_note']) ?></li><?php endif; ?>
-      <li><?= $vendor['delivery_fee'] <= 0 ? 'Free delivery' : ($vendor['free_delivery_above'] !== null ? 'Free delivery above ' . fmt_inr($vendor['free_delivery_above']) : 'Delivery ' . fmt_inr($vendor['delivery_fee'])) ?></li>
+      <?php if ($vendor['delivery_fee'] !== null): ?><li><?= $vendor['delivery_fee'] <= 0 ? 'Free delivery' : ($vendor['free_delivery_above'] !== null ? 'Free delivery above ' . fmt_inr($vendor['free_delivery_above']) : 'Delivery ' . fmt_inr($vendor['delivery_fee'])) ?></li><?php endif; ?>
     </ul>
   </div>
   <?php if ($lead): ?><a class="hero-p" href="/?p=<?= (int)$lead['id'] ?>"><img src="<?= h($lead['images'][0]['path']) ?>" alt="<?= h($lead['name']) ?>" fetchpriority="high"><span>New: <?= h($lead['name']) ?></span></a><?php endif; ?>

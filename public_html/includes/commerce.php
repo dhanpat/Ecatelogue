@@ -80,16 +80,32 @@ function order_totals(array $vendor, float $subtotal, ?array $coupon = null): ar
     }
     $after = $subtotal - $discount;
     $free  = $vendor['free_delivery_above'] !== null ? (float)$vendor['free_delivery_above'] : null;
-    $fee   = (float)$vendor['delivery_fee'];
-    if ($free !== null && $after >= $free) $fee = 0.0;
+    // null = the seller has not set a charge, so nothing may be promised.
+    $fee   = $vendor['delivery_fee'] === null ? null : (float)$vendor['delivery_fee'];
+    if ($fee !== null && $free !== null && $after >= $free) $fee = 0.0;
     return [
         'subtotal'     => $subtotal,
         'discount'     => $discount,
         'delivery_fee' => $fee,
-        'total'        => $after + $fee,
+        'total'        => $after + (float)$fee,
         'to_free'      => $free !== null && $fee > 0 ? $free - $after : 0.0,
         'short_of_min' => max(0.0, (float)$vendor['min_order'] - $subtotal),
     ];
+}
+
+// One delivery charge in words: a set amount, free, or not set by the shop.
+function fee_text($fee): string {
+    return $fee === null ? 'The shop will confirm' : ($fee > 0 ? fmt_inr($fee) : 'Free');
+}
+
+// The shop's delivery rule in words.
+function delivery_text(array $vendor): string {
+    $t = fee_text($vendor['delivery_fee']);
+    if ($vendor['delivery_fee'] > 0) {
+        $t .= ' per order';
+        if ($vendor['free_delivery_above'] !== null) $t .= ', free above ' . fmt_inr($vendor['free_delivery_above']);
+    }
+    return $t;
 }
 
 function valid_upi_id(string $s): bool { return (bool)preg_match('~^[a-zA-Z0-9._-]{2,64}@[a-zA-Z][a-zA-Z0-9]{1,63}$~', $s); }
@@ -115,8 +131,8 @@ function order_lines_text(array $order): string {
 function customer_order_text(array $vendor, array $order): string {
     $t  = "Hello {$vendor['name']}, I have placed order *#{$order['number']}*:\n\n" . order_lines_text($order) . "\n\n";
     if ($order['discount'] > 0) $t .= "Discount ({$order['coupon_code']}): -" . fmt_inr($order['discount']) . "\n";
-    $t .= 'Delivery: ' . ($order['delivery_fee'] > 0 ? fmt_inr($order['delivery_fee']) : 'Free') . "\n";
-    $t .= '*Total: ' . fmt_inr($order['total']) . "*\n\n";
+    $t .= 'Delivery: ' . ($order['delivery_fee'] === null ? 'please confirm' : fee_text($order['delivery_fee'])) . "\n";
+    $t .= ($order['delivery_fee'] === null ? '*Total before delivery: ' : '*Total: ') . fmt_inr($order['total']) . "*\n\n";
     $t .= "*Deliver to*\n{$order['cust_name']}\n{$order['cust_address']}\n{$order['cust_city']} - {$order['cust_pin']}\nPhone: {$order['cust_phone']}\n";
     if ($order['cust_note']) $t .= "Note: {$order['cust_note']}\n";
     return $t . "\nOrder page: " . order_url($vendor, $order);
@@ -128,9 +144,9 @@ function seller_reply_text(array $vendor, array $order, string $status): string 
     $hi    = "Hello $first, this is {$vendor['name']}. ";
     $no    = "*#{$order['number']}*";
     $link  = "\n\nOrder details: " . order_url($vendor, $order);
-    $owe   = $order['pay_status'] !== 'paid' && $vendor['upi_id'] && $order['pay_method'] !== 'cod';
+    $owe   = $order['pay_status'] !== 'paid' && $vendor['upi_id'] && $order['pay_method'] !== 'cod' && $order['delivery_fee'] !== null;
     return match ($status) {
-        'confirmed' => $hi . "Your order $no for " . fmt_inr($order['total']) . ' is confirmed.'
+        'confirmed' => $hi . "Your order $no for " . fmt_inr($order['total']) . ($order['delivery_fee'] === null ? ' (before delivery)' : '') . ' is confirmed.'
                      . ($owe ? "\n\nYou can pay by UPI from the order page below. We pack as soon as we see the payment." : '')
                      . ($vendor['dispatch_note'] ? "\n\n{$vendor['dispatch_note']}" : '') . $link,
         'packed'    => $hi . "Your order $no is packed and will leave our shop soon." . $link,
