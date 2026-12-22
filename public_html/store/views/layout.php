@@ -25,6 +25,7 @@ $abs = fn(?string $p) => $p ? vendor_url($vendor) . thumb($p) : null;
 </head>
 <body class="v-<?= $view ?>">
 <a class="skip" href="#main">Skip to products</a>
+<?php if ($is_sample): ?><div class="sample">Sample store by ecatalogue. Try everything, even an order: nothing is charged or sent. <a href="<?= h(apex_url()) ?>/register">Make your own</a></div><?php endif; ?>
 <?php if ($vendor['is_paused']): ?><div class="paused"><?= h($vendor['pause_note'] ?: 'We are taking a short break. You can look around, but orders are closed.') ?></div><?php endif; ?>
 <header class="top">
   <a class="brand" href="/">
@@ -61,7 +62,7 @@ $abs = fn(?string $p) => $p ? vendor_url($vendor) . thumb($p) : null;
       <dt>Talk to us</dt><dd><a href="<?= h(wa_link($vendor['phone'], "Hello {$vendor['name']}, I have a question.")) ?>" target="_blank" rel="noopener">WhatsApp</a><?php if ($vendor['instagram']): ?>, <a href="https://instagram.com/<?= h($vendor['instagram']) ?>" target="_blank" rel="noopener">Instagram</a><?php endif; ?></dd>
     </dl>
   </div>
-  <p class="made">Made with <a href="<?= h(apex_url()) ?>">ecatalogue</a></p>
+  <p class="made"><?php if ($is_sample): ?>The shop, its people and its pictures are made up to show how a store works. <?php endif; ?>Made with <a href="<?= h(apex_url()) ?>">ecatalogue</a></p>
 </footer>
 <script src="<?= asset('/assets/js/app.js') ?>"></script>
 </body>

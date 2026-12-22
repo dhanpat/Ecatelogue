@@ -8,7 +8,18 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/repo.php';
 
 function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
-function fmt_inr($n): string { return '₹' . number_format((float)$n, 0, '.', ','); }
+// Indian digit grouping: 1,50,000
+function fmt_inr($n): string {
+    $s = number_format((float)$n, 0, '.', '');
+    return '₹' . preg_replace('~\B(?=(\d\d)*\d{3}$)~', ',', $s);
+}
+// 10 digits, or null. Accepts +91, 91 and a leading 0; refuses numbers that can't exist.
+function clean_phone(?string $s): ?string {
+    $d = preg_replace('~\D~', '', (string)$s);
+    if (strlen($d) === 12 && str_starts_with($d, '91')) $d = substr($d, 2);
+    if (strlen($d) === 11 && $d[0] === '0') $d = substr($d, 1);
+    return preg_match('~^[1-9]\d{9}$~', $d) && !preg_match('~^(\d)\1{9}$~', $d) ? $d : null;
+}
 
 function csrf_token(): string {
     if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
@@ -37,6 +48,8 @@ function safe_next(?string $url, string $fallback = '/'): string {
     return ($url && preg_match('~^/(?![/\\\\])[^\r\n]*$~', $url)) ? $url : $fallback;
 }
 
+// The showcase store. It is labelled as a sample and never shows a real UPI code.
+const SAMPLE_STORE = 'neelbagh';
 const RESERVED_SLUGS = ['www', 'admin', 'app', 'api', 'mail', 'ftp', 'webmail', 'cpanel', 'smtp', 'imap', 'pop', 'ns1', 'ns2'];
 
 function slugify(string $s): string {

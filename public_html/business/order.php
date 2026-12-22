@@ -115,7 +115,7 @@ dashboard_layout_start('orders', 'Order #' . $o['number'], $action);
           <button class="btn btn-primary"><?= $verb[$next] ?></button>
         </form>
       <?php endif; ?>
-      <a class="btn btn-green" style="margin-top:10px;" target="_blank" rel="noopener" href="<?= h(wa_link($o['cust_phone'], seller_reply_text($v, $o, $o['status']))) ?>"><?= ico('chat', 17, '#fff') ?> Send “<?= strtolower(ORDER_STATUSES[$o['status']]) ?>” message</a>
+      <a class="btn btn-green" style="margin-top:10px;" target="_blank" rel="noopener" href="<?= h(wa_link($o['cust_phone'], seller_reply_text($v, $o, $o['status']))) ?>"><?= ico('chat', 17, '#fff') ?> Send “<?= $o['status'] === 'new' ? 'received' : strtolower(ORDER_STATUSES[$o['status']]) ?>” message</a>
       <details style="margin-top:12px;"><summary style="cursor:pointer;font-size:13px;color:var(--text-muted);">See the message</summary>
         <pre class="msg"><?= h(seller_reply_text($v, $o, $o['status'])) ?></pre></details>
       <?php if (!in_array($o['status'], ['cancelled', 'delivered'], true)): ?>

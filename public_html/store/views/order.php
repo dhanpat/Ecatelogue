@@ -3,7 +3,7 @@ $o = $order; $new = isset($_GET['new']); $steps = ['new' => 'Placed', 'confirmed
 $at  = array_search($o['status'], array_keys($steps), true);
 $wa  = wa_link($vendor['phone'], customer_order_text($vendor, $o));
 $pay = $vendor['upi_id'] && $o['pay_method'] !== 'cod' && $o['pay_status'] !== 'paid' && $o['status'] !== 'cancelled';
-$upi = $pay ? upi_link($vendor, (float)$o['total'], "Order {$o['number']}") : '';
+$upi = $is_sample ? 'Sample store. No payment is needed.' : ($pay ? upi_link($vendor, (float)$o['total'], "Order {$o['number']}") : '');
 ?>
 <div class="orderpage">
   <header>
@@ -33,9 +33,10 @@ $upi = $pay ? upi_link($vendor, (float)$o['total'], "Order {$o['number']}") : ''
       <div class="pay-in">
         <div class="qr" data-qr="<?= h($upi) ?>"></div>
         <div>
-          <p>Scan with any UPI app. The amount is filled in for you. Check that the name shown is <b><?= h($vendor['upi_name'] ?: $vendor['name']) ?></b>.</p>
+          <?php if ($is_sample): ?><p><b>Do not pay.</b> This is a sample store, so the code does not ask for money. On a real store it opens the customer's UPI app with the amount filled in.</p>
+          <?php else: ?><p>Scan with any UPI app. The amount is filled in for you. Check that the name shown is <b><?= h($vendor['upi_name'] ?: $vendor['name']) ?></b>.</p>
           <p class="copyrow"><span><?= h($vendor['upi_id']) ?></span><button type="button" data-copy="<?= h($vendor['upi_id']) ?>">Copy UPI ID</button></p>
-          <a class="btn line-btn only-phone" href="<?= h($upi) ?>">Open my UPI app</a>
+          <a class="btn line-btn only-phone" href="<?= h($upi) ?>">Open my UPI app</a><?php endif; ?>
         </div>
       </div>
       <form method="post" action="/"><?= csrf_field() ?><input type="hidden" name="op" value="paid"><input type="hidden" name="token" value="<?= h($o['token']) ?>">

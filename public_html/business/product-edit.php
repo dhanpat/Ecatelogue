@@ -170,30 +170,30 @@ dashboard_layout_start('products', $title, $action);
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-        <div class="field"><label>Selling price (₹)</label><input type="number" step="1" min="0" name="price" required placeholder="599" value="<?= h($product['price']) ?>"></div>
-        <div class="field"><label>MRP / original (₹)</label><input type="number" step="1" min="0" name="mrp" placeholder="799" value="<?= h($product['mrp']) ?>"></div>
+        <div class="field"><label>Selling price (₹)</label><input type="number" step="1" min="0" name="price" required placeholder="599" value="<?= is_numeric($product['price']) ? (float)$product['price'] : h($product['price']) ?>"></div>
+        <div class="field"><label>MRP / original (₹)</label><input type="number" step="1" min="0" name="mrp" placeholder="799" value="<?= is_numeric($product['mrp']) ? (float)$product['mrp'] : h($product['mrp']) ?>"></div>
       </div>
 
       <div class="field">
-        <label>Sizes (comma-separated — use "Free Size" if not applicable)</label>
-        <input type="text" name="sizes" id="sizesInput" value="<?= h($product['sizes_csv']) ?>" placeholder="XS, S, M, L, XL">
+        <label>Sizes, with commas between them</label>
+        <input type="text" name="sizes" id="sizesInput" value="<?= h($product['sizes_csv']) ?>" placeholder="S, M, L, XL. Write Free Size if there is only one.">
       </div>
 
       <div class="field">
-        <label>Type (comma-separated — optional, e.g. fabric, colour, variant)</label>
+        <label>Other choice, such as colour or fabric (optional)</label>
         <input type="text" name="types" id="typesInput" value="<?= h($product['types_csv'] ?? '') ?>" placeholder="Cotton, Silk, Linen">
       </div>
 
       <!-- Variant pricing matrix -->
       <div class="card card-pad" id="variantMatrix" style="display:none;">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap;">
           <div>
-            <div style="font-size:15px;font-weight:600;">Variant pricing (optional)</div>
+            <div style="font-size:15px;font-weight:600;">A price for each option (optional)</div>
             <div class="text-muted" style="font-size:12px;margin-top:2px;">
-              Enter a price for every size/type combo you sell. Leave a cell's price blank to mark that combo as "not available". Leave the whole matrix empty to use the base price above.
+              Fill in the options you sell and leave the rest blank. If you leave all of them blank, every option costs the selling price above.
             </div>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm btn-auto" id="variantsApplyBase">Fill all with base price</button>
+          <button type="button" class="btn btn-ghost btn-sm btn-auto" id="variantsApplyBase">Copy selling price</button>
         </div>
         <div id="variantGrid" style="overflow-x:auto;"></div>
       </div>
@@ -260,7 +260,7 @@ dashboard_layout_start('products', $title, $action);
     const seed = JSON.parse($json.value || '[]');
     seed.forEach(v => {
       const k = (v.size || '') + '\x1F' + (v.type || '');
-      data[k] = { price: Number(v.price), mrp: v.mrp, in_stock: !!Number(v.in_stock) };
+      data[k] = { price: Number(v.price), mrp: v.mrp == null ? null : Number(v.mrp), in_stock: !!Number(v.in_stock) };
     });
   } catch(e) { data = {}; }
 
@@ -276,7 +276,7 @@ dashboard_layout_start('products', $title, $action);
     if (!show) { sync(); return; }
 
     let html = '<table><thead><tr><th></th>';
-    typeDim.forEach(t => html += '<th>' + (esc(t) || '—') + '</th>');
+    typeDim.forEach(t => html += '<th>' + (esc(t) || 'Price') + '</th>');
     html += '</tr></thead><tbody>';
     sizeDim.forEach(s => {
       html += '<tr><td class="hd">' + (esc(s) || '—') + '</td>';
@@ -329,7 +329,7 @@ dashboard_layout_start('products', $title, $action);
   // Fill every cell with the base price
   $apply.addEventListener('click', () => {
     const bp = parseFloat($price.value) || 0;
-    if (bp <= 0) { alert('Enter a base price first.'); return; }
+    if (bp <= 0) { alert('Enter the selling price first.'); return; }
     $grid.querySelectorAll('td[data-k] .p').forEach(inp => { inp.value = bp; });
     sync();
   });

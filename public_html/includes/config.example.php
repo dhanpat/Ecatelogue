@@ -18,7 +18,7 @@ return [
     // Uploads – keep relative to /public_html
     'upload_dir'    => __DIR__ . '/../uploads',
     'upload_url'    => '/uploads',
-    'max_upload_mb' => 4,
+    'max_upload_mb' => 15,
 
     // Session name (keeps it scoped so cookies don't collide across subdomains).
     'session_name'  => 'ecatalogue_sid',

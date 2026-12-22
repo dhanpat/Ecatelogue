@@ -84,3 +84,5 @@ fieldset { border: 0; margin-bottom: 18px; } legend { font-weight: 600; margin-b
 }
 @media (max-width: 380px) { .track { font-size: 12px; } .two { flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+.sample{background:#23262f;color:#fff;text-align:center;padding:9px 16px;font-size:14px;line-height:1.45}.sample a{color:#fff;font-weight:600;white-space:nowrap}

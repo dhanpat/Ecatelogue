@@ -11,9 +11,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if (strlen($pw) < 6) throw new RuntimeException('Password must be at least 6 characters.');
         if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Please enter a valid email.');
-        if (strlen(preg_replace('~\D~', '', $old['phone'])) !== 10) throw new RuntimeException('Please enter your 10-digit WhatsApp number, without 0 or +91.');
+        if (!$phone = clean_phone($old['phone'])) throw new RuntimeException('Please check your WhatsApp number. It should have 10 digits.');
         if (strlen($old['name']) < 2) throw new RuntimeException('Please enter your store name.');
-        create_vendor($old['name'], $old['email'], $old['phone'], $pw, $old['tagline'], '', $old['kind']);
+        create_vendor($old['name'], $old['email'], $phone, $pw, $old['tagline'], '', $old['kind']);
         redirect('/business/?welcome=1');
     } catch (Throwable $e) {
         $err = $e instanceof PDOException ? 'We could not create the store just now. Please try again.' : $e->getMessage();

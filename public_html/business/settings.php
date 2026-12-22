@@ -9,15 +9,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $name    = trim($_POST['name'] ?? '');
         $tagline = trim($_POST['tagline'] ?? '');
-        $phone   = preg_replace('~\D~', '', $_POST['phone'] ?? '');
+        $phone   = clean_phone($_POST['phone'] ?? '');
         $address = trim($_POST['address'] ?? '');
         $color   = preg_match('~^#[0-9A-Fa-f]{6}$~', $_POST['accent_color'] ?? '') ? $_POST['accent_color'] : '#4F76D8';
         $text    = fn(string $k, int $max) => mb_substr(trim((string)($_POST[$k] ?? '')), 0, $max);
         $money   = fn(string $k) => min(999999, max(0, (float)($_POST[$k] ?? 0)));
         $upi     = $text('upi_id', 100);
         if (strlen($name) < 2) throw new RuntimeException('Store name is required.');
-        if (strlen($phone) === 12 && str_starts_with($phone, '91')) $phone = substr($phone, 2);
-        if (strlen($phone) !== 10) throw new RuntimeException('Please enter your 10-digit WhatsApp number, without 0 or +91.');
+        if (!$phone) throw new RuntimeException('Please check your WhatsApp number. It should have 10 digits.');
         if ($upi !== '' && !valid_upi_id($upi)) throw new RuntimeException('That UPI ID does not look right. It should be like name@okhdfcbank. You will find it in your UPI app under your profile.');
 
         // Password change (optional)

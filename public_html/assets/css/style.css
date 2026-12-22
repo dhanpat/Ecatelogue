@@ -568,3 +568,4 @@ img { max-width: 100%; display: block; }
 }
 @media (min-width: 560px) and (max-width: 899px) { .prod-grid { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: .01ms !important; } }
+.od-items .amt{padding-left:12px;white-space:nowrap}

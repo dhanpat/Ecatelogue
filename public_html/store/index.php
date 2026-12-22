@@ -17,6 +17,7 @@ if (!$vendor) {
     return;
 }
 $vid      = (int)$vendor['id'];
+$is_sample = $vendor['slug'] === SAMPLE_STORE;
 $cart_key = 'cart_' . $vid;
 $cart     = array_map(fn($x) => is_array($x) ? (int)($x['qty'] ?? 1) : (int)$x, $_SESSION[$cart_key] ?? []);
 $cust_key = 'checkout_' . $vid;
