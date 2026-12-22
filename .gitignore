@@ -1,0 +1,17 @@
+# Real credentials live here - copy config.example.php instead
+public_html/includes/config.php
+.env
+*.log
+
+# Customer / vendor uploads are data, not source
+public_html/uploads/**
+!public_html/uploads/
+!public_html/uploads/.htaccess
+
+# Deploy archives (these contain config.php)
+*.zip
+
+# Local tooling and design handoff scratch
+.claude/
+_design/
+ECatelogue/

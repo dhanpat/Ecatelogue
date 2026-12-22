@@ -1,0 +1,72 @@
+# ─── Ecatalogue — Apache / LiteSpeed rewrites (Hostinger-ready) ─────
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Force HTTPS (Hostinger handles the cert once subdomain SSL is enabled)
+  # Exempt localhost and *.test so local dev (Laragon) works on plain HTTP.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP_HOST} !^localhost [NC]
+  RewriteCond %{HTTP_HOST} !\.test$ [NC]
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [L,R=301]
+
+  # Skip rewrites for real files / folders / uploads / assets / business / api
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  RewriteRule ^(assets|uploads|business|api|store)(/|$) - [L]
+
+  # ── Vendor subdomain routing ───────────────────────────────────
+  # Any <slug>.ecatelogue.in request (other than www) → storefront router.
+  # Adjust "ecatelogue\.in" here if your apex differs.
+  RewriteCond %{HTTP_HOST} ^(?!www\.)([a-z0-9][a-z0-9\-]*)\.ecatelogue\.in$ [NC]
+  RewriteRule ^(.*)$ store/index.php [L,QSA]
+
+  # Main-domain pretty routes
+  RewriteRule ^login/?$        login.php       [L]
+  RewriteRule ^register/?$     register.php    [L]
+  RewriteRule ^logout/?$       logout.php      [L]
+  RewriteRule ^dashboard/?$    business/       [L]
+</IfModule>
+
+# Security headers
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set X-XSS-Protection "1; mode=block"
+</IfModule>
+
+# Gzip
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml
+</IfModule>
+
+# Browser caching for static assets
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css              "access plus 7 days"
+  ExpiresByType application/javascript "access plus 7 days"
+  ExpiresByType image/jpeg            "access plus 30 days"
+  ExpiresByType image/png             "access plus 30 days"
+  ExpiresByType image/webp            "access plus 30 days"
+  ExpiresByType image/svg+xml         "access plus 30 days"
+</IfModule>
+
+# Deny access to sensitive files
+<FilesMatch "\.(md|sql|env|log)$">
+  Require all denied
+</FilesMatch>
+<Files "config.php">
+  Require all denied
+</Files>
+
+# PHP limits (Hostinger honours these via .htaccess on Business plan)
+<IfModule mod_php.c>
+  php_value upload_max_filesize 8M
+  php_value post_max_size       16M
+</IfModule>
