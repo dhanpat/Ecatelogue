@@ -569,3 +569,8 @@ img { max-width: 100%; display: block; }
 @media (min-width: 560px) and (max-width: 899px) { .prod-grid { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: .01ms !important; } }
 .od-items .amt{padding-left:12px;white-space:nowrap}
+
+/* Sign-up and log-in: homepage blue, and the form comes first on phones */
+.auth-side { background: #2f3f94; }
+.auth-main .btn-primary { background: #14803c; } .auth-main .btn-primary:hover { background: #0f6a31; }
+@media (max-width: 899px) { .auth-wrap { grid-template-rows: auto 1fr; } .auth-side { padding: 16px 24px; } .auth-side > div { display: none; } .auth-main { justify-content: flex-start; } }

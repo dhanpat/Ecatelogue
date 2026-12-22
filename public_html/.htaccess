@@ -31,6 +31,9 @@ DirectoryIndex index.php
   RewriteRule ^register/?$     register.php    [L]
   RewriteRule ^logout/?$       logout.php      [L]
   RewriteRule ^dashboard/?$    business/       [L]
+  RewriteRule ^guides/?$       guides.php      [L]
+  RewriteRule ^guides/([a-z0-9-]+)/?$ guides.php?g=$1 [L]
+  RewriteRule ^sitemap\.xml$   sitemap.php     [L]
 </IfModule>
 
 # Security headers

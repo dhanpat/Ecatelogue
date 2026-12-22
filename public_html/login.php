@@ -29,16 +29,12 @@ if (current_vendor()) redirect('/business/');
   <aside class="auth-side">
     <a href="/" style="color:#fff;display:inline-flex;align-items:center;gap:10px;font-weight:800;">
       <span style="width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;">
-        <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
-          <rect x="2" y="4" width="8" height="2.2" rx="1.1" fill="#fff"/>
-          <rect x="2" y="8.5" width="16" height="2.2" rx="1.1" fill="rgba(255,255,255,.75)"/>
-          <rect x="2" y="13" width="12" height="2.2" rx="1.1" fill="rgba(255,255,255,.5)"/>
-        </svg>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="#fff"><rect x="1" y="1" width="8" height="8" rx="2"/><rect x="11" y="1" width="8" height="8" rx="2"/><rect x="1" y="11" width="8" height="8" rx="2"/><circle cx="15" cy="15" r="4" fill="#2cc265"/></svg>
       </span>
       <span>ecatalogue</span>
     </a>
     <div>
-      <h2>Welcome back — your store is one tap away.</h2>
+      <h2>Welcome back.</h2>
       <p>Manage your catalogue, update stock, and share your latest collection with customers on WhatsApp.</p>
       <ul>
         <li><?= ico('check', 18, '#fff') ?> Update products in seconds</li>

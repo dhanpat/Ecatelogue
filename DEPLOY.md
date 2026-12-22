@@ -15,7 +15,7 @@ anyname.ecatelogue.in         → 404 store page if no vendor owns that slug
 
 * One `public_html` folder serves every vendor.
 * Vendor auth is session-based (scoped to `.ecatelogue.in` so cookies work across subdomains).
-* Orders go out via WhatsApp `wa.me/` deep-link — no payment gateway needed.
+* Every order is saved in the seller's order book and also goes out through a WhatsApp link. Customers pay the seller directly by UPI or cash, so no payment gateway is needed.
 
 ---
 
@@ -78,6 +78,14 @@ to match your apex (regex-escape the dots — e.g. `^(?!www\.)([a-z0-9][a-z0-9\-
 
 **Permissions.** Make sure `public_html/uploads/` is writable (File Manager → right-click → Change Permissions → `755`; if uploads fail, try `775`).
 
+## 4b. Updating a site that is already live
+
+1. Back up first: hPanel → Files → Backups, and export the database.
+2. Upload `public_html/`, but **keep the live** `includes/config.php` and `uploads/`.
+3. In the live `config.php`, set `'max_upload_mb' => 15`.
+4. Upload `sql/migrations/` next to `public_html/` and run the migrations (§4a) straight away. The new code needs `0003_orders_and_selling.sql`.
+5. Check that a folder called `storage/` can be created next to `public_html/`. Logins are kept there, so everyone has to log in once more after the update.
+
 ## 4a. Apply database migrations
 
 1. In `includes/config.php`, set `'migration_token' => '<long-random-string>'` (generate a fresh one — this is a single-use shared secret you'll throw away after).
@@ -94,7 +102,7 @@ If you prefer SSH/CLI: `php public_html/migrate.php` works without the token.
 2. `/register` → create a test vendor named e.g. "Mridaart" → you're redirected to the dashboard.
 3. Dashboard → **Products → Add Product** → fill a name, price, and upload a photo → Save.
 4. Dashboard → **Share Store** → copy the link `https://mridaart.ecatelogue.in`.
-5. Open that link in an incognito tab → public storefront renders your product → click "Add to Cart" → WhatsApp order opens the vendor's WhatsApp with the prefilled message.
+5. Open that link in an incognito tab → public storefront renders your product → click "Add to bag" → fill in the address → place the order. It appears under Dashboard → **Orders**, and the green button opens WhatsApp with the message ready.
 6. Logout → `/login` → log in again as the vendor.
 
 If step 4 shows "Store not found", wildcard DNS/SSL isn't active yet — wait 5-10 min and re-check, or verify step 1.2 / 1.3 above.
@@ -144,7 +152,7 @@ You have two equivalent paths:
 ## 10. Extending (next steps you may want later)
 
 * **Email notifications** on new orders: swap the WhatsApp flow for a `mail()` / SMTP call on a checkout POST.
-* **Payment gateway:** add Razorpay/UPI as an alternative to the WhatsApp order link.
+* **Payment gateway:** add Razorpay or similar for cards. UPI to the seller's own ID is already built in.
 * **Analytics:** drop a Google Analytics or Plausible snippet into `includes/layout-dashboard.php` and `store/index.php`.
 * **Custom domain per vendor (premium tier):** add a `custom_domain` column to `vendors` and extend `detect_vendor()` to match on `HTTP_HOST` directly.
 
@@ -166,9 +174,15 @@ public_html/
 │   ├── product-edit.php      # add / edit with image upload
 │   ├── categories.php
 │   ├── settings.php
-│   └── share.php             # QR + link copy + WhatsApp share
+│   ├── orders.php, order.php # order book, packing slip
+│   ├── offers.php            # coupons
+│   ├── catalogue-pdf.php     # printable catalogue
+│   ├── upload.php            # one photo at a time
+│   └── share.php             # link, QR, poster, ready texts
 ├── store/
-│   └── index.php             # entire storefront (list + detail + cart)
+│   ├── index.php             # storefront routes
+│   ├── actions.php           # bag, coupon, checkout
+│   └── views/                # home, product, bag, order page
 ├── includes/
 │   ├── config.php            # ← edit this after upload
 │   ├── db.php                # PDO + session bootstrap
@@ -183,5 +197,5 @@ public_html/
     └── banners/
 
 sql/
-└── schema.sql                # import this once into your Hostinger DB
+└── migrations/               # applied by migrate.php (§4a)
 ```

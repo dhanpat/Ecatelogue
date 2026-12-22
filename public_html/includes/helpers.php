@@ -13,6 +13,16 @@ function fmt_inr($n): string {
     $s = number_format((float)$n, 0, '.', '');
     return '₹' . preg_replace('~\B(?=(\d\d)*\d{3}$)~', ',', $s);
 }
+// Link to the showcase store, or null when it has not been created here.
+function sample_store_url(): ?string {
+    static $url = false;
+    if ($url === false) {
+        $st = db()->prepare('SELECT * FROM vendors WHERE slug = ? AND is_active = 1');
+        $st->execute([SAMPLE_STORE]);
+        $url = ($v = $st->fetch()) ? vendor_url($v) . '/' : null;
+    }
+    return $url;
+}
 // 10 digits, or null. Accepts +91, 91 and a leading 0; refuses numbers that can't exist.
 function clean_phone(?string $s): ?string {
     $d = preg_replace('~\D~', '', (string)$s);

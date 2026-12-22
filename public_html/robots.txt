@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /business/
+
+Sitemap: https://ecatelogue.in/sitemap.xml

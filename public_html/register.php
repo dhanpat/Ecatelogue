@@ -36,16 +36,12 @@ if (current_vendor()) redirect('/business/');
   <aside class="auth-side">
     <a href="/" style="color:#fff;display:inline-flex;align-items:center;gap:10px;font-weight:800;">
       <span style="width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;">
-        <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
-          <rect x="2" y="4" width="8" height="2.2" rx="1.1" fill="#fff"/>
-          <rect x="2" y="8.5" width="16" height="2.2" rx="1.1" fill="rgba(255,255,255,.75)"/>
-          <rect x="2" y="13" width="12" height="2.2" rx="1.1" fill="rgba(255,255,255,.5)"/>
-        </svg>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="#fff"><rect x="1" y="1" width="8" height="8" rx="2"/><rect x="11" y="1" width="8" height="8" rx="2"/><rect x="1" y="11" width="8" height="8" rx="2"/><circle cx="15" cy="15" r="4" fill="#2cc265"/></svg>
       </span>
       <span>ecatalogue</span>
     </a>
     <div>
-      <h2>Create your shop catalogue in minutes.</h2>
+      <h2>Your shop on one link.</h2>
       <p>Your products, your prices, your customers. Share one link and take orders directly.</p>
       <ul>
         <li><?= ico('check', 18, '#fff') ?> Free to start, no card required</li>
@@ -85,7 +81,7 @@ if (current_vendor()) redirect('/business/');
         <label>Password</label>
         <input type="password" name="password" required minlength="6" placeholder="At least 6 characters">
       </div>
-      <button type="submit" class="btn btn-primary">Launch my store</button>
+      <button type="submit" class="btn btn-primary">Create my store</button>
     </form>
     <div class="switch">Already have an account? <a href="/login">Log in</a></div>
   </main>

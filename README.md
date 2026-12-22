@@ -5,21 +5,21 @@ A complete PHP 8 + MySQL implementation of the "Ecatalogue v2" design from Claud
 ## What it is
 
 * **Main domain** (`ecatelogue.in`) — marketing landing, vendor signup/login, shared business dashboard.
-* **Vendor subdomain** (e.g. `mridaart.ecatelogue.in`) — that vendor's public catalogue with product grid, product detail, size picker, cart, and a one-tap WhatsApp order flow.
-* **Business dashboard** — products CRUD (with image upload), categories, store settings, QR/link share screen, mobile bottom-nav + desktop sidebar — matching the handoff design's warm-blue palette, DM Sans typography, and responsive layout.
+* **Vendor subdomain** (e.g. `mridaart.ecatelogue.in`) — that vendor's shop: products with sizes and prices, bag, coupons, checkout, an order page with a UPI code, and the order sent on WhatsApp.
+* **Business dashboard** — products with multi-photo upload, order book, payment status, packing slips, coupons, delivery rules, PDF catalogue, QR poster and store visits.
 
 ## Folder map
 
 ```
 public_html/   ← upload this whole folder to Hostinger's public_html
-sql/schema.sql ← import once into MySQL
+sql/migrations/ ← applied by public_html/migrate.php
 DEPLOY.md      ← full step-by-step deployment guide (read this)
 ```
 
 ## Quick start
 
 1. **Hostinger:** create the domain, add `*` wildcard subdomain → `public_html`, enable wildcard SSL.
-2. **Database:** create one in hPanel, import `sql/schema.sql`.
+2. **Database:** create one in hPanel. The tables are made by `migrate.php` (DEPLOY.md §4a).
 3. **Configure:** edit `public_html/includes/config.php` with your DB credentials and apex domain.
 4. **Upload:** copy the contents of `public_html/` to Hostinger's `public_html/`.
 5. **Visit:** `https://yourdomain.in` → register → add products → share `https://yourslug.yourdomain.in`.
@@ -39,7 +39,7 @@ The design tokens (`--accent: #4F76D8`, `--bg: #F7F9FF`, `--nav-bg: #1B2348`, DM
 | Auth | Sessions + bcrypt | Simple, secure, no extra dependencies |
 | Routing | Apache rewrites + `detect_vendor()` | Works identically on Hostinger's LiteSpeed |
 | Images | Local filesystem under `/uploads/` | No S3 setup required; Hostinger's SSD storage is fast |
-| Orders | `wa.me` deep-link | No payment-gateway onboarding needed for v1 |
+| Orders | Saved in MySQL, sent on WhatsApp | The seller keeps a record even if the message is never sent |
 
 ## What you get without writing more code
 
